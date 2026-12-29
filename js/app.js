@@ -268,48 +268,4 @@ addEventListener('scroll', () => $('topbar').classList.toggle('show', scrollY > 
   if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
   releases = sortReleases(data.map(r => r.data));
   render();
-})();target;
-  if (t.closest('#studio')) return;
-
-  const pre = t.closest('[data-presave]');
-  if (pre) {
-    try { localStorage.setItem('ps_' + pre.dataset.presave, '1'); } catch {}
-    pre.textContent = 'В ожидании ✓';
-    return toast('Релиз в ожидании');
-  }
-  if (t.closest('[data-close]')) { $('sheet').hidden = true; return; }
-  if (t.id === 'allSongs') { showAllSongs = true; return render(); }
-
-  const rel = t.closest('[data-playrel]');
-  if (rel) {
-    if (!openedTracks.length) return toast('Трек ещё не вышел');
-    return play(rel.dataset.playrel === '1' ? shuffled(openedTracks) : openedTracks, 0);
-  }
-
-  const row = t.closest('[data-track]');
-  if (row) {
-    const inSheet = !!row.closest('#sheet');
-    if (inSheet && !openedTracks.length) return toast('Трек ещё не вышел');
-    return play(inSheet ? openedTracks : mainTracks, +row.dataset.track);
-  }
-
-  const open = t.closest('[data-open]');
-  if (open) openRelease(releases.find(r => r.id === open.dataset.open));
-});
-
-// Верхняя полоска с именем появляется после прокрутки
-addEventListener('scroll', () => $('topbar').classList.toggle('show', scrollY > 240), { passive: true });
-
-// Иконки в кнопках главной страницы
-$('playAll').innerHTML = ICONS.play + 'Воспроизвести';
-$('shuffle').innerHTML = ICONS.shuffle + 'Перемешать';
-
-// ---------- старт ----------
-(async () => {
-  tint('assets/artist.jpg'); // фон по фото артистки
-  if (!db) return $('main').innerHTML = '<p class="center">Сервер ещё не настроен.</p>';
-  const { data, error } = await db.from('releases').select('data');
-  if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
-  releases = sortReleases(data.map(r => r.data));
-  render();
 })();
