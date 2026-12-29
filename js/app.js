@@ -182,10 +182,15 @@ function showTrack(t) {
 }
 
 const togglePlay = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
+const ICONS = {
+  play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+  shuffle: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>'
+};
 const syncIcons = () => {
-  const icon = audio.paused ? '▶' : '❚❚';
-  $('pPlay').textContent = icon;
-  $('nPlay').textContent = icon;
+  const icon = audio.paused ? ICONS.play : ICONS.pause;
+  $('pPlay').innerHTML = icon;
+  $('nPlay').innerHTML = icon;
 };
 
 audio.onplay = audio.onpause = syncIcons;
