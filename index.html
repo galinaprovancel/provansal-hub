@@ -15,8 +15,12 @@
   <img id="artistImg" src="assets/artist.jpg" alt="Галина Провансаль">
   <h1 id="name">Галина Провансаль</h1>
   <div class="actions">
-    <button class="pill accent" id="playAll">▶&nbsp;Воспроизвести</button>
-    <button class="pill" id="shuffle">⇄&nbsp;Перемешать</button>
+    <button class="pill accent" id="playAll">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Воспроизвести
+    </button>
+    <button class="pill" id="shuffle">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>Перемешать
+    </button>
   </div>
 </header>
 
@@ -26,7 +30,9 @@
 <div id="studio" class="sheet" hidden></div>
 
 <div id="now" class="now" hidden>
-  <button id="nClose" aria-label="Свернуть">⌄</button>
+  <button id="nClose" aria-label="Свернуть">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
   <img id="nCover" class="nowCover" alt="">
   <div class="nowInfo">
     <b id="nTitle"></b>
@@ -37,9 +43,15 @@
     <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
   </div>
   <div class="ctls">
-    <button id="nPrev" aria-label="Назад">⏮</button>
-    <button id="nPlay" class="big" aria-label="Пауза">❚❚</button>
-    <button id="nNext" aria-label="Дальше">⏭</button>
+    <button id="nPrev" aria-label="Назад">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.5v13a.8.8 0 0 1-1.25.66L9.2 12.66a.8.8 0 0 1 0-1.32l8.55-6.5A.8.8 0 0 1 19 5.5z"/></svg>
+    </button>
+    <button id="nPlay" class="big" aria-label="Пауза">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+    <button id="nNext" aria-label="Дальше">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5v13a.8.8 0 0 0 1.25.66l8.55-6.5a.8.8 0 0 0 0-1.32L6.25 4.84A.8.8 0 0 0 5 5.5zM17 5h2.2v14H17z"/></svg>
+    </button>
   </div>
 </div>
 
@@ -48,8 +60,12 @@
     <img id="pCover" alt="">
     <span class="grow"><b id="pTitle"></b><small id="pArtists"></small></span>
   </button>
-  <button id="pPlay" class="ctl" aria-label="Пауза">❚❚</button>
-  <button id="pNext" class="ctl" aria-label="Дальше">⏭</button>
+  <button id="pPlay" class="ctl" aria-label="Пауза">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+  </button>
+  <button id="pNext" class="ctl" aria-label="Дальше">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5v13a.8.8 0 0 0 1.25.66l8.55-6.5a.8.8 0 0 0 0-1.32L6.25 4.84A.8.8 0 0 0 5 5.5zM17 5h2.2v14H17z"/></svg>
+  </button>
   <div class="bar"><i id="pBar"></i></div>
 </div>
 
