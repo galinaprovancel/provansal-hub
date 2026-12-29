@@ -63,12 +63,27 @@ function paletteFrom(img) {
 }
 
 // Красит страницу, блок или плеер в цвета картинки
+// Красит страницу, блок или плеер в цвета картинки и задаёт размытый фон
 function tint(src, el = document.documentElement) {
   el.dataset.tint = src || '';
+  el.style.setProperty('--art', src ? `url("${src}")` : 'none');
   const apply = p => {
     el.style.setProperty('--c1', p.c1);
     el.style.setProperty('--c2', p.c2);
   };
+  if (!src) return apply(DEFAULT);
+  if (cache.has(src)) return apply(cache.get(src));
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    let p;
+    try { p = paletteFrom(img); } catch { p = DEFAULT; }
+    cache.set(src, p);
+    if (el.dataset.tint === src) apply(p);
+  };
+  img.onerror = () => { if (el.dataset.tint === src) apply(DEFAULT); };
+  img.src = src;
+}
   if (!src) return apply(DEFAULT);
   if (cache.has(src)) return apply(cache.get(src));
   const img = new Image();
@@ -176,9 +191,13 @@ function showTrack(t) {
   $('pCover').src = t.cover;
   $('nCover').src = t.cover;
   $('player').hidden = false;
-  tint(t.cover);                  // фон страницы
-  tint(t.cover, $('player'));     // мини-плеер
-  tint(t.cover, $('now'));        // экран «Сейчас играет»
+  $('nCover').animate(
+    [{ transform: 'scale(.92)', opacity: .5 }, { transform: 'scale(1)', opacity: 1 }],
+    { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' }
+  );
+  tint(t.cover);                 // фон страницы
+  tint(t.cover, $('player'));    // мини-плеер
+  tint(t.cover, $('now'));       // экран «Сейчас играет»
 }
 
 const togglePlay = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
@@ -191,6 +210,8 @@ const syncIcons = () => {
   const icon = audio.paused ? ICONS.play : ICONS.pause;
   $('pPlay').innerHTML = icon;
   $('nPlay').innerHTML = icon;
+  $('now').classList.toggle('paused', audio.paused);
+};
 };
 
 audio.onplay = audio.onpause = syncIcons;
