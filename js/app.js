@@ -4,7 +4,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const audio = $('audio');
 const DEFAULT = { c1: '#6b1a4d', c2: '#22041a' };
 
-let releases = [], mainTracks = [], openedTracks = [];
+// Иконки. currentColor берёт цвет кнопки
+const ICONS = {
+  play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+  shuffle: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>'
+};
+
+let releases = [], mainTracks = [], openedRel = null, openedTracks = [];
 let queue = [], pos = 0, showAllSongs = false;
 
 // ---------- утилиты ----------
@@ -62,7 +69,6 @@ function paletteFrom(img) {
   return { c1: rgb(r, g, b, 0.7), c2: rgb(r, g, b, 0.2) };
 }
 
-// Красит страницу, блок или плеер в цвета картинки
 // Красит страницу, блок или плеер в цвета картинки и задаёт размытый фон
 function tint(src, el = document.documentElement) {
   el.dataset.tint = src || '';
@@ -71,19 +77,6 @@ function tint(src, el = document.documentElement) {
     el.style.setProperty('--c1', p.c1);
     el.style.setProperty('--c2', p.c2);
   };
-  if (!src) return apply(DEFAULT);
-  if (cache.has(src)) return apply(cache.get(src));
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    let p;
-    try { p = paletteFrom(img); } catch { p = DEFAULT; }
-    cache.set(src, p);
-    if (el.dataset.tint === src) apply(p);
-  };
-  img.onerror = () => { if (el.dataset.tint === src) apply(DEFAULT); };
-  img.src = src;
-}
   if (!src) return apply(DEFAULT);
   if (cache.has(src)) return apply(cache.get(src));
   const img = new Image();
@@ -147,7 +140,8 @@ function render() {
 
 function openRelease(r) {
   if (!r) return;
-  openedTracks = r.upcoming ? [] : r.tracks.map(t => ({ ...t, cover: r.cover }));
+  openedRel = r;
+  openedTracks = r.upcoming ? [] : r.tracks.filter(t => t.file).map(t => ({ ...t, cover: r.cover }));
   const n = r.tracks.length;
   const sheet = $('sheet');
   sheet.innerHTML = `
@@ -161,7 +155,7 @@ function openRelease(r) {
         : `${kind(r)} · ${year(r)} · ${plural(n, ['песня', 'песни', 'песен'])}`}</small>
       <div class="actions">${r.upcoming
         ? presaveBtn(r, 'pill')
-                : `<button class="pill accent" data-playrel="0">${ICONS.play}Воспроизвести</button>
+        : `<button class="pill accent" data-playrel="0">${ICONS.play}Воспроизвести</button>
            <button class="pill" data-playrel="1">${ICONS.shuffle}Перемешать</button>`}
       </div>
     </div>
@@ -177,7 +171,6 @@ function play(list, i) {
   queue = list;
   pos = ((i % list.length) + list.length) % list.length;
   const t = queue[pos];
-  if (!t.file) return toast('Трек ещё не вышел');
   audio.src = t.file;
   audio.play().catch(() => toast('Не удалось запустить трек'));
   showTrack(t);
@@ -201,17 +194,12 @@ function showTrack(t) {
 }
 
 const togglePlay = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
-const ICONS = {
-  play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
-  pause: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
-  shuffle: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>'
-};
+
 const syncIcons = () => {
   const icon = audio.paused ? ICONS.play : ICONS.pause;
   $('pPlay').innerHTML = icon;
   $('nPlay').innerHTML = icon;
   $('now').classList.toggle('paused', audio.paused);
-};
 };
 
 audio.onplay = audio.onpause = syncIcons;
@@ -238,6 +226,49 @@ $('shuffle').onclick = () => play(shuffled(mainTracks), 0);
 // ---------- клики по странице ----------
 document.addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('#studio')) return;
+
+  const pre = t.closest('[data-presave]');
+  if (pre) {
+    try { localStorage.setItem('ps_' + pre.dataset.presave, '1'); } catch {}
+    pre.textContent = 'В ожидании ✓';
+    return toast('Релиз в ожидании');
+  }
+  if (t.closest('[data-close]')) { $('sheet').hidden = true; return; }
+  if (t.id === 'allSongs') { showAllSongs = true; return render(); }
+
+  const rel = t.closest('[data-playrel]');
+  if (rel) {
+    if (!openedTracks.length) return toast('Трек ещё не вышел');
+    return play(rel.dataset.playrel === '1' ? shuffled(openedTracks) : openedTracks, 0);
+  }
+
+  const row = t.closest('[data-track]');
+  if (row) {
+    if (row.closest('#sheet')) {
+      const track = openedRel.tracks[+row.dataset.track];
+      if (!track.file) return toast('Трек ещё не вышел');
+      return play(openedTracks, openedTracks.findIndex(x => x.file === track.file));
+    }
+    return play(mainTracks, +row.dataset.track);
+  }
+
+  const open = t.closest('[data-open]');
+  if (open) openRelease(releases.find(r => r.id === open.dataset.open));
+});
+
+// Верхняя полоска с именем появляется после прокрутки
+addEventListener('scroll', () => $('topbar').classList.toggle('show', scrollY > 240), { passive: true });
+
+// ---------- старт ----------
+(async () => {
+  tint('assets/artist.jpg'); // фон по фото артистки
+  if (!db) return $('main').innerHTML = '<p class="center">Сервер ещё не настроен.</p>';
+  const { data, error } = await db.from('releases').select('data');
+  if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
+  releases = sortReleases(data.map(r => r.data));
+  render();
+})();target;
   if (t.closest('#studio')) return;
 
   const pre = t.closest('[data-presave]');
