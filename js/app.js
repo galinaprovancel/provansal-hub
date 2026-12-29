@@ -162,6 +162,7 @@ function play(list, i) {
   queue = list;
   pos = ((i % list.length) + list.length) % list.length;
   const t = queue[pos];
+  if (!t.file) return toast('Трек ещё не вышел');
   audio.src = t.file;
   audio.play().catch(() => toast('Не удалось запустить трек'));
   showTrack(t);
