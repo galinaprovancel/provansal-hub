@@ -248,6 +248,10 @@ document.addEventListener('click', e => {
 // Верхняя полоска с именем появляется после прокрутки
 addEventListener('scroll', () => $('topbar').classList.toggle('show', scrollY > 240), { passive: true });
 
+// Иконки в кнопках главной страницы
+$('playAll').innerHTML = ICONS.play + 'Воспроизвести';
+$('shuffle').innerHTML = ICONS.shuffle + 'Перемешать';
+
 // ---------- старт ----------
 (async () => {
   tint('assets/artist.jpg'); // фон по фото артистки
