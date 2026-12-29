@@ -146,8 +146,8 @@ function openRelease(r) {
         : `${kind(r)} · ${year(r)} · ${plural(n, ['песня', 'песни', 'песен'])}`}</small>
       <div class="actions">${r.upcoming
         ? presaveBtn(r, 'pill')
-        : `<button class="pill accent" data-playrel="0">▶&nbsp;Воспроизвести</button>
-           <button class="pill" data-playrel="1">⇄&nbsp;Перемешать</button>`}
+                : `<button class="pill accent" data-playrel="0">${ICONS.play}Воспроизвести</button>
+           <button class="pill" data-playrel="1">${ICONS.shuffle}Перемешать</button>`}
       </div>
     </div>
     <div class="list">${r.tracks.map((t, i) => trackRow(t, i, true)).join('')}</div>`;
