@@ -95,7 +95,10 @@ audio.ontimeupdate = () => $('seek').value = audio.currentTime / audio.duration 
 $('seek').oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 100 * audio.duration; };
 
 const sortReleases = list => list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-fetch('data.json?' + Date.now())
-  .then(r => r.json())
-  .then(d => { releases = sortReleases(d.releases); render(); })
-  .catch(() => $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>');
+(async () => {
+  if (!db) return $('main').innerHTML = '<p class="center">Сервер ещё не настроен.</p>';
+  const {data, error} = await db.from('releases').select('data');
+  if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
+  releases = sortReleases(data.map(r => r.data));
+  render();
+})();

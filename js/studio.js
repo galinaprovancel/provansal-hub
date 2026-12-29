@@ -1,5 +1,5 @@
 // Скрытая студия. Вход: 5 быстрых нажатий на имя артиста (можно поменять ниже).
-// Настоящая защита: токен GitHub, без него ничего нельзя изменить.
+// Настоящая защита на сервере: менять данные может только аккаунт владельца.
 let taps = 0, tapTimer;
 $('name').onclick = () => {
   clearTimeout(tapTimer);
@@ -7,30 +7,10 @@ $('name').onclick = () => {
   if (++taps === 5) { taps = 0; openStudio(); }
 };
 
-let cfg = {
-  owner: location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '',
-  repo: location.pathname.split('/')[1] || location.hostname,
-  branch: 'main', token: ''
-};
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('studio_cfg'))); } catch {}
-
-let draft, list = [];
-
-async function gh(path, body, method, raw) {
-  const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/${path}`, {
-    method: method || (body ? 'POST' : 'GET'), cache: 'no-store',
-    headers: {Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'},
-    body: body && JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error(`GitHub ${res.status}: проверь токен и репозиторий`);
-  return res.json();
-}
-
-async function load() {
-  const head = (await gh('git/ref/heads/' + cfg.branch)).object.sha;
-  list = sortReleases((await gh('contents/data.json?ref=' + head, null, null, true)).releases);
-  return head;
-}
+let draft, list = [], user = null;
+const BUCKET = 'media';
+const check = res => { if (res.error) throw new Error(res.error.message); return res.data; };
+async function load() { list = sortReleases(check(await db.from('releases').select('data')).map(r => r.data)); }
 
 const newDraft = () => ({id: 'r' + Date.now(), type: 'single', title: '', artists: 'Галина Провансаль', date: '', upcoming: false, cover: '', tracks: []});
 
@@ -38,14 +18,19 @@ function openStudio() {
   $('studio').hidden = false;
   draft = newDraft();
   drawStudio();
-  if (cfg.token) load().then(drawList).catch(e => toast(e.message));
+  if (db) db.auth.getSession().then(async ({data}) => {
+    user = data.session?.user || null;
+    if (user) await load();
+    drawStudio();
+  }).catch(e => toast(e.message));
 }
 
 function drawStudio() {
-  const field = (k, label, type = 'text') => `<label>${label}<input name="${k}" type="${type}" value="${esc(cfg[k])}"></label>`;
-  $('studio').innerHTML = `<button id="sClose">‹ Выйти</button><h2>Студия</h2>
-  <form id="cfg">${field('owner', 'Логин GitHub')}${field('repo', 'Репозиторий')}${field('branch', 'Ветка')}${field('token', 'Токен', 'password')}
-  <button>Подключить</button></form>
+  const account = !db ? '<p class="center">Сначала заполни js/config.js</p>'
+    : user ? `<p class="center">Вы вошли: ${esc(user.email)}</p><button id="logout">Выйти из аккаунта</button>`
+    : `<form id="login"><input name="email" type="email" placeholder="Email" required>
+      <input name="password" type="password" placeholder="Пароль" required><button class="main">Войти</button></form>`;
+  $('studio').innerHTML = `<button id="sClose">‹ Выйти</button><h2>Студия</h2>${account}
   <h2>Релиз</h2>
   <form id="rel">
     <select name="type"><option value="single">Сингл</option><option value="album">Альбом</option></select>
@@ -64,15 +49,14 @@ function drawStudio() {
   f.type.value = draft.type;
   f.oninput = e => { const n = e.target.name; if (n) draft[n] = n === 'upcoming' ? e.target.checked : e.target.value; };
   $('sClose').onclick = () => { $('studio').hidden = true; };
-  $('cfg').onsubmit = async e => {
+  if ($('login')) $('login').onsubmit = async e => {
     e.preventDefault();
-    Object.assign(cfg, Object.fromEntries(new FormData(e.target)));
     try {
-      await load(); drawList();
-      localStorage.setItem('studio_cfg', JSON.stringify(cfg));
-      toast('Подключено');
+      user = check(await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)))).user;
+      await load(); drawStudio();
     } catch (err) { toast(err.message); }
   };
+  if ($('logout')) $('logout').onclick = async () => { await db.auth.signOut(); user = null; list = []; drawStudio(); };
   $('cover').onchange = e => draft.coverFile = e.target.files[0];
   $('mp3').onchange = e => {
     for (const file of e.target.files)
@@ -96,7 +80,9 @@ function drawTracks() {
 function drawList() {
   $('list').innerHTML = list.map(r => `<div class="row"><div class="grow">${esc(r.title)}<small>${r.upcoming ? 'Пресейв' : kind(r)}</small></div>
     <button data-edit="${r.id}">Изменить</button><button data-remove="${r.id}">Удалить</button></div>`).join('');
+  if (user && !list.length) $('list').innerHTML = '<button id="import">Перенести релизы из старой версии</button>';
   $('list').onclick = e => {
+    if (e.target.id === 'import') return importOld().catch(err => toast(err.message));
     const {edit, remove} = e.target.dataset;
     if (edit) { draft = structuredClone(list.find(r => r.id === edit)); drawStudio(); $('studio').scrollTop = 0; }
     if (remove) {
@@ -107,51 +93,55 @@ function drawList() {
   };
 }
 
-const base64 = file => new Promise((ok, fail) => {
-  const r = new FileReader();
-  r.onload = () => ok(r.result.split(',')[1]);
-  r.onerror = fail;
-  r.readAsDataURL(file);
-});
+const inBucket = url => url.split(`/public/${BUCKET}/`)[1];
 
-// Один коммит: файлы + data.json
+// Файлы уходят в Storage, релиз записывается в базу
 async function save(id, release) {
-  const head = await load();
   const old = list.find(r => r.id === id);
-  const tree = [];
+  const uploaded = [];
   const upload = async (file, ext) => {
-    if (file.size > 40e6) throw new Error('Файл больше 40 МБ: ' + file.name);
-    const path = `media/${id}-${Date.now()}-${tree.length}.${ext}`;
-    const blob = await gh('git/blobs', {content: await base64(file), encoding: 'base64'});
-    tree.push({path, mode: '100644', type: 'blob', sha: blob.sha});
-    return path;
+    if (file.size > 50e6) throw new Error('Файл больше 50 МБ: ' + file.name);
+    const path = `${id}/${Date.now()}-${uploaded.length}.${ext}`;
+    check(await db.storage.from(BUCKET).upload(path, file));
+    uploaded.push(path);
+    return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   };
-  if (release) {
-    if (release.coverFile) release.cover = await upload(release.coverFile, release.coverFile.name.split('.').pop().toLowerCase());
-    for (const t of release.tracks) {
-      if (t.upload && !release.upcoming) t.file = await upload(t.upload, 'mp3');
-      delete t.upload;
-    }
-    delete release.coverFile;
+  try {
+    if (release) {
+      if (release.coverFile) release.cover = await upload(release.coverFile, release.coverFile.name.split('.').pop().toLowerCase());
+      for (const t of release.tracks) {
+        if (t.upload && !release.upcoming) t.file = await upload(t.upload, 'mp3');
+        delete t.upload;
+      }
+      delete release.coverFile;
+      check(await db.from('releases').upsert({id, data: release}));
+    } else check(await db.from('releases').delete().eq('id', id));
+  } catch (err) {
+    if (uploaded.length) await db.storage.from(BUCKET).remove(uploaded);
+    throw err;
   }
-  const next = list.filter(r => r.id !== id);
-  if (release) next.push(release);
-  // удаляем файлы, которые больше не используются
+  // удаляем из хранилища файлы, которые больше не нужны
   const used = r => r ? [r.cover, ...r.tracks.map(t => t.file)].filter(Boolean) : [];
-  for (const path of used(old)) if (!used(release).includes(path)) tree.push({path, mode: '100644', type: 'blob', sha: null});
-  tree.push({path: 'data.json', mode: '100644', type: 'blob', content: JSON.stringify({releases: next}, null, 2)});
-  const base = (await gh('git/commits/' + head)).tree.sha;
-  const newTree = await gh('git/trees', {base_tree: base, tree});
-  const commit = await gh('git/commits', {message: 'Студия: обновление релизов', tree: newTree.sha, parents: [head]});
-  await gh('git/refs/heads/' + cfg.branch, {sha: commit.sha}, 'PATCH');
-  list = sortReleases(next);
-  releases = list; render(); drawList();
-  toast('Готово. Сайт обновится через 1–2 минуты');
+  const unused = used(old).filter(u => !used(release).includes(u)).map(inBucket).filter(Boolean);
+  if (unused.length) await db.storage.from(BUCKET).remove(unused);
+  await refresh('Готово. Релиз уже на сайте');
+}
+
+async function refresh(message) {
+  await load();
+  releases = list; render(); drawList(); toast(message);
+}
+
+async function importOld() {
+  const {releases: old} = await (await fetch('data.json?' + Date.now())).json();
+  if (!old.length) return toast('Старых релизов нет');
+  check(await db.from('releases').upsert(old.map(r => ({id: r.id, data: r}))));
+  await refresh('Релизы перенесены');
 }
 
 async function publish(e) {
   e.preventDefault();
-  if (!cfg.token) return toast('Сначала подключи GitHub');
+  if (!user) return toast('Сначала войди в аккаунт');
   if (!draft.cover && !draft.coverFile) return toast('Добавь обложку');
   if (!draft.upcoming && (!draft.tracks.length || draft.tracks.some(t => !t.file && !t.upload)))
     return toast('У каждого вышедшего трека должен быть mp3');
