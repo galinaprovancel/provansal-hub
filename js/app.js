@@ -44,6 +44,7 @@ const pBar = $('pBar'), seek = $('seek'), tCur = $('tCur'), tDur = $('tDur'), to
 let releases = [], mainTracks = [], openedRel = null, openedTracks = [];
 let queue = [], pos = 0, lastIcon = '', scrubbing = false, topShown = false;
 let loaded = false;
+let current = null, pendingCount = null;
 
 // ---------- утилиты ----------
 const setText = (node, v) => { if (node.textContent !== v) node.textContent = v; };
@@ -76,6 +77,83 @@ const normalize = list => list
 const tracksOf = list => list.filter(r => !r.upcoming).flatMap(r =>
   r.tracks.filter(t => safeUrl(t.file)).map(t => ({ ...t, cover: r.cover, rel: r.title })));
 const saved = id => { try { return localStorage.getItem('ps_' + id); } catch { return null; } };
+
+// ---------- прослушивания и лайки ----------
+const readJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const stats = new Map();                 // адрес трека -> { plays, likes }
+const statOf = key => stats.get(key) || { plays: 0, likes: 0 };
+const fmtCount = n => Number(n || 0).toLocaleString('ru-RU');
+const isLiked = key => !!readJson('ps_liked', {})[key];
+const PLAY_COOLDOWN = 10 * 60 * 1000;    // одно прослушивание в 10 минут с одного устройства
+
+function updateStatLabels() {
+  document.querySelectorAll('.tstat[data-tkey]').forEach(el => {
+    const s = statOf(el.dataset.tkey);
+    el.textContent = `▶ ${fmtCount(s.plays)}  ♥ ${fmtCount(s.likes)}`;
+  });
+}
+
+function syncLike() {
+  const btn = $('nLike');
+  if (!btn) return;
+  const key = current && current.file;
+  const on = !!key && isLiked(key);
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', String(on));
+  setText($('nLikeCount'), fmtCount(key ? statOf(key).likes : 0));
+  setText($('nPlayCount'), fmtCount(key ? statOf(key).plays : 0));
+}
+
+// Загружаем цифры для треков открытого релиза
+async function loadStats(keys) {
+  const urls = keys.filter(k => safeUrl(k));
+  if (!urls.length || !hasDb()) return;
+  try {
+    const { data, error } = await db.from('track_stats').select('track,plays,likes').in('track', urls);
+    if (error || !data) return;
+    for (const row of data) stats.set(row.track, { plays: row.plays, likes: row.likes });
+    updateStatLabels();
+    syncLike();
+  } catch {}
+}
+
+// Засчитываем прослушивание, когда трек реально начал играть
+function countPlay(t) {
+  if (!hasDb() || !safeUrl(t.file)) return;
+  const seen = readJson('ps_played', {});
+  const now = Date.now();
+  if (seen[t.file] && now - seen[t.file] < PLAY_COOLDOWN) return;
+  seen[t.file] = now;
+  writeJson('ps_played', seen);
+  db.rpc('count_play', { t: t.file }).then(({ error }) => {
+    if (error) return;
+    const s = statOf(t.file);
+    stats.set(t.file, { ...s, plays: s.plays + 1 });
+    updateStatLabels();
+    syncLike();
+  }).catch(() => {});
+}
+
+async function toggleLike() {
+  const t = current;
+  if (!t || !safeUrl(t.file)) return;
+  if (!hasDb()) return toast('Лайки пока недоступны');
+  const liked = readJson('ps_liked', {});
+  const on = !liked[t.file];
+  try {
+    const { error } = await db.rpc('set_like', { t: t.file, liked: on });
+    if (error) throw error;
+  } catch {
+    return toast('Не получилось поставить лайк');
+  }
+  if (on) liked[t.file] = true; else delete liked[t.file];
+  writeJson('ps_liked', liked);
+  const s = statOf(t.file);
+  stats.set(t.file, { ...s, likes: Math.max(0, s.likes + (on ? 1 : -1)) });
+  updateStatLabels();
+  syncLike();
+}
 
 // ---------- цвета из обложки ----------
 const cache = new Map();
@@ -145,6 +223,7 @@ const presaveBtn = (r, cls = 'btn') =>
 const trackRow = (t, i, numbered = false) => `<div class="row${numbered ? ' n' : ''}" data-track="${i}">
   ${numbered ? `<span class="num">${i + 1}</span>` : `<img src="${esc(coverUrl(t.cover))}" alt="" loading="lazy" decoding="async">`}
   <div class="grow"><b>${esc(t.title)}</b><small>${esc(t.artists)}</small></div>
+  ${numbered ? `<span class="tstat" data-tkey="${esc(t.file || '')}"></span>` : ''}
 </div>`;
 
 const feature = (r, label) => `<section class="feature" data-open="${esc(r.id)}">
@@ -204,6 +283,7 @@ function openRelease(r) {
   sheet.hidden = false;
   sheet.scrollTop = 0;
   tint(coverUrl(r.cover), sheet);
+  loadStats(r.tracks.map(t => t.file));
 }
 
 // Закрыть экран релиза и убрать адрес релиза из строки браузера
@@ -261,6 +341,7 @@ function play(list, i) {
   pos = ((i % list.length) + list.length) % list.length;
   const t = queue[pos];
   audio.src = safeUrl(t.file);
+  pendingCount = t;
   playAudio();
   showTrack(t);
 }
@@ -319,6 +400,8 @@ function showTrack(t) {
   tint(cover);                  // фон страницы
   tint(cover, $('player'));     // мини-плеер
   tint(cover, $('now'));        // экран «Сейчас играет»
+  current = t;
+  syncLike();
 }
 
 const togglePlay = () => audio.paused ? playAudio() : audio.pause();
@@ -341,6 +424,9 @@ const syncIcons = () => {
 
 audio.onplay = audio.onpause = syncIcons;
 audio.onloadedmetadata = updatePosition;
+audio.onplaying = () => {
+  if (pendingCount) { countPlay(pendingCount); pendingCount = null; }
+};
 audio.onended = () => {
   if (pos + 1 < queue.length) play(queue, pos + 1);
   else { syncIcons(); document.title = BASE_TITLE; }
@@ -369,6 +455,7 @@ $('pNext').onclick = $('nNext').onclick = () => play(queue, pos + 1);
 $('nPrev').onclick = () => { if (audio.currentTime > 3) audio.currentTime = 0; else play(queue, pos - 1); };
 $('pOpen').onclick = () => { if (queue.length) $('now').hidden = false; };
 $('nClose').onclick = () => { $('now').hidden = true; };
+$('nLike').onclick = () => toggleLike();
 $('playAll').onclick = () => play(mainTracks, 0);
 $('shuffle').onclick = () => play(shuffled(mainTracks), 0);
 
