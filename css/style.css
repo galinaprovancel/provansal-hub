@@ -295,14 +295,35 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 }
 #toast.show{opacity:1}
 
-/* Прослушивания и лайки */
-.tstat{margin-left:auto;padding-left:10px;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.likeRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.like{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.like svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-.like.on{color:var(--accent)}
-.like.on svg{fill:currentColor}
-.plays{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Прослушивания и лайки: стеклянные плашки с иконками */
+.tstat{
+  display:inline-flex;align-items:center;gap:12px;margin-left:auto;padding:6px 12px;
+  border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);
+  font-size:13px;font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.tstat span{display:inline-flex;align-items:center;gap:5px}
+.tstat svg{width:12px;height:12px;fill:currentColor}
+.tstat span:last-child{color:var(--accent-2)}
+.tstat span:last-child svg{width:13px;height:13px}
+
+.likeRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 2px}
+.like{
+  display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 18px 0 14px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  color:#fff;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:background .25s,border-color .25s,transform .15s;
+}
+.like svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:transform .3s,fill .25s;color:#fff}
+.like.on{background:rgba(255,45,111,.2);border-color:rgba(255,45,111,.5)}
+.like.on svg{fill:var(--accent);stroke:var(--accent);transform:scale(1.1)}
+.like:active{transform:scale(.95)}
+.plays{
+  display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);
+  font-size:16px;font-weight:700;color:rgba(255,255,255,.86);font-variant-numeric:tabular-nums;
+}
+.plays svg{width:14px;height:14px;fill:currentColor}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
