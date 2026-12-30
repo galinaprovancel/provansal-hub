@@ -17,13 +17,10 @@
 <header class="hero">
   <img id="artistImg" src="assets/artist.jpg" alt="Галина Провансаль" fetchpriority="high">
   <h1 id="name">Галина Провансаль</h1>
-  <div class="actions">
-    <button class="pill accent" id="playAll">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Воспроизвести
-    </button>
-    <button class="pill" id="shuffle">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>Перемешать
-    </button>
+  <div class="actions roundRow">
+    <button class="rbtn" id="shuffle" aria-label="Перемешать"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
+    <button class="rbtn big accent" id="playAll" aria-label="Воспроизвести"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="rbtn" id="share" data-share-site aria-label="Поделиться"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
   </div>
 </header>
 
