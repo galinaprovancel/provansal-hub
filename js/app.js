@@ -42,7 +42,7 @@ audio.preload = 'metadata';
 const pBar = $('pBar'), seek = $('seek'), tCur = $('tCur'), tDur = $('tDur'), topbar = $('topbar');
 
 let releases = [], mainTracks = [], openedRel = null, openedTracks = [];
-let queue = [], pos = 0, showAllSongs = false, lastIcon = '', scrubbing = false, topShown = false;
+let queue = [], pos = 0, lastIcon = '', scrubbing = false, topShown = false;
 let loaded = false;
 
 // ---------- утилиты ----------
@@ -170,15 +170,7 @@ function render() {
   let html = releases.filter(r => r.upcoming).map(r => feature(r, `Скоро · ${esc(dateRu(r.date))}`)).join('');
   if (out[0]) html += feature(out[0], 'Новый релиз');
 
-  if (mainTracks.length) {
-    const shown = showAllSongs ? mainTracks : mainTracks.slice(0, 5);
-    html += `<h2>Песни</h2><div class="list">${shown.map((t, i) => trackRow(t, i)).join('')}</div>`;
-    if (!showAllSongs && mainTracks.length > 5) {
-      html += `<div class="more"><button id="allSongs">Показать все</button></div>`;
-    }
-  }
-
-  for (const [type, name] of [['album', 'Альбомы'], ['single', 'Синглы и выпуски']]) {
+  for (const [type, name] of [['single', 'Синглы и выпуски'], ['album', 'Альбомы']]) {
     const list = out.filter(r => r.type === type);
     if (list.length) html += `<h2>${name}</h2><div class="scroll">${list.map(tile).join('')}</div>`;
   }
@@ -201,12 +193,12 @@ function openRelease(r) {
       <small class="meta">${r.upcoming
         ? `${kind(r)} · выйдет ${esc(dateRu(r.date))}`
         : `${kind(r)} · ${esc(year(r))} · ${plural(n, ['песня', 'песни', 'песен'])}`}</small>
-      <div class="actions">${r.upcoming
+      <div class="actions roundRow">${r.upcoming
         ? presaveBtn(r, 'pill')
-        : `<button class="pill accent" data-playrel="0">${ICONS.play}Воспроизвести</button>
-           <button class="pill" data-playrel="1">${ICONS.shuffle}Перемешать</button>`}
+        : `<button class="rbtn" data-playrel="1" aria-label="Перемешать">${ICONS.shuffle}</button>
+           <button class="rbtn big accent" data-playrel="0" aria-label="Воспроизвести">${ICONS.play}</button>`}
+        <button class="rbtn" data-share="${esc(r.id)}" aria-label="Поделиться">${ICONS.share}</button>
       </div>
-      <button class="btn" data-share="${esc(r.id)}">${ICONS.share}Поделиться</button>
     </div>
     <div class="list">${r.tracks.map((t, i) => trackRow(t, i, true)).join('')}</div>`;
   sheet.hidden = false;
@@ -236,11 +228,10 @@ function route() {
 }
 
 // Системное окно «Поделиться», а если его нет, копируем ссылку
-async function shareRelease(r) {
-  const url = releaseLink(r.id);
+async function shareTo(title, text, url) {
   if (navigator.share) {
     try {
-      await navigator.share({ title: r.title, text: `${r.title} · ${r.artists || ARTIST}`, url });
+      await navigator.share({ title, text, url });
       return;
     } catch (e) {
       if (e && e.name === 'AbortError') return;
@@ -252,6 +243,10 @@ async function shareRelease(r) {
   } catch {
     toast('Скопируй адрес из строки браузера');
   }
+}
+
+function shareRelease(r) {
+  return shareTo(r.title, `${r.title} · ${r.artists || ARTIST}`, releaseLink(r.id));
 }
 
 // ---------- плеер ----------
@@ -390,7 +385,7 @@ document.addEventListener('click', e => {
   }
   if (t.closest('[data-close]')) { closeRelease(); return; }
   if (t.closest('[data-share]')) { if (openedRel) shareRelease(openedRel); return; }
-  if (t.id === 'allSongs') { showAllSongs = true; return render(); }
+  if (t.closest('[data-share-site]')) { shareTo(ARTIST, 'Музыка и релизы', location.origin + location.pathname); return; }
 
   const rel = t.closest('[data-playrel]');
   if (rel) {
