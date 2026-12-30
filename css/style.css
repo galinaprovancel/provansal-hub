@@ -97,7 +97,7 @@ h1{
   width:80px;height:80px;min-width:80px;background:var(--accent);border-color:transparent;
   box-shadow:0 12px 28px rgba(255,45,111,.38);
 }
-.rbtn.big .ic{width:32px;height:32px;margin-left:4px}
+.rbtn.big .ic{width:32px;height:32px}
 .rbtn[data-share],.rbtn[data-share-site]{width:52px;height:52px;min-width:52px}
 .rbtn[data-share] .ic,.rbtn[data-share-site] .ic{width:21px;height:21px}
 
