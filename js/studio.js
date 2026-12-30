@@ -274,4 +274,26 @@ async function publish(e) {
     button.disabled = false;
     button.textContent = button.dataset.label;
   }
+} draft.upcoming = !!draft.upcoming;
+  draft.date = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? draft.date : new Date().toISOString().slice(0, 10);
+  draft.tracks.forEach(t => { t.title = clip(t.title); t.artists = clip(t.artists) || draft.artists; });
+
+  if (!draft.title) return toast('Укажи название релиза');
+  if (draft.tracks.some(t => !t.title)) return toast('У каждого трека должно быть название');
+  if (!draft.cover && !draft.coverFile) return toast('Добавь обложку');
+  if (!draft.upcoming && (!draft.tracks.length || draft.tracks.some(t => !t.file && !t.upload)))
+    return toast('У каждого вышедшего трека должен быть mp3');
+
+  const button = $('publish');
+  button.disabled = true;
+  button.textContent = 'Загружаю…';
+  try {
+    await save(draft.id, { ...draft, tracks: draft.tracks.map(t => ({ ...t })) });
+    draft = newDraft();
+    drawStudio();
+  } catch (err) {
+    toast(err.message);
+    button.disabled = false;
+    button.textContent = button.dataset.label;
+  }
 }
