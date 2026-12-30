@@ -115,6 +115,8 @@ function paletteFrom(img) {
 // Красит страницу, блок или плеер в цвета обложки (фон не размывается)
 function tint(src, target = document.documentElement) {
   target.dataset.tint = src || '';
+  // Размытый фон из обложки: ссылка уже проверена safeUrl, кавычек в ней нет
+  target.style.setProperty('--art', src ? `url("${src}")` : 'none');
   const apply = p => {
     target.style.setProperty('--c1', p.c1);
     target.style.setProperty('--c2', p.c2);
@@ -219,7 +221,7 @@ function closeRelease() {
   if (ROUTE.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
 }
 
-// Открывает релиз по адресу #/release/ID (и при входе по ссылке, и при нажатии «Назад»)
+// Открывает релиз по адресу #/release/ID (и при первом входе по ссылке, и при нажатии «Назад»)
 function route() {
   if (!loaded) return;
   const m = location.hash.match(ROUTE);
@@ -441,110 +443,4 @@ addEventListener('scroll', () => {
   loaded = true;
   render();
   route();
-})();audio.duration;
-  const p = d && isFinite(d) ? audio.currentTime / d * 100 : 0;
-  pBar.style.width = p + '%';
-  if (!scrubbing) seek.value = p;
-  seek.style.setProperty('--p', p);
-  setText(tCur, fmt(audio.currentTime));
-  setText(tDur, fmt(d));
-};
-
-seek.onpointerdown = () => { scrubbing = true; };
-seek.onchange = () => { scrubbing = false; };
-seek.oninput = e => {
-  const d = audio.duration;
-  if (d && isFinite(d)) audio.currentTime = e.target.value / 100 * d;
-};
-
-$('pPlay').onclick = $('nPlay').onclick = togglePlay;
-$('pNext').onclick = $('nNext').onclick = () => play(queue, pos + 1);
-$('nPrev').onclick = () => { if (audio.currentTime > 3) audio.currentTime = 0; else play(queue, pos - 1); };
-$('pOpen').onclick = () => { if (queue.length) $('now').hidden = false; };
-$('nClose').onclick = () => { $('now').hidden = true; };
-$('playAll').onclick = () => play(mainTracks, 0);
-$('shuffle').onclick = () => play(shuffled(mainTracks), 0);
-
-// ---------- клики по странице (один обработчик на всё) ----------
-document.addEventListener('click', e => {
-  const t = e.target;
-  if (t.closest('#studio')) return;
-
-  const pre = t.closest('[data-presave]');
-  if (pre) {
-    try { localStorage.setItem('ps_' + pre.dataset.presave, '1'); } catch {}
-    pre.textContent = 'В ожидании ✓';
-    return toast('Релиз в ожидании');
-  }
-  if (t.closest('[data-close]')) { $('sheet').hidden = true; return; }
-  if (t.id === 'allSongs') { showAllSongs = true; return render(); }
-
-  const rel = t.closest('[data-playrel]');
-  if (rel) {
-    if (!openedTracks.length) return toast('Трек ещё не вышел');
-    return play(rel.dataset.playrel === '1' ? shuffled(openedTracks) : openedTracks, 0);
-  }
-
-  const row = t.closest('[data-track]');
-  if (row) {
-    if (row.closest('#sheet')) {
-      const track = openedRel.tracks[+row.dataset.track];
-      if (!safeUrl(track.file)) return toast('Трек ещё не вышел');
-      return play(openedTracks, openedTracks.findIndex(x => x.file === track.file));
-    }
-    return play(mainTracks, +row.dataset.track);
-  }
-
-  const open = t.closest('[data-open]');
-  if (open) openRelease(releases.find(r => r.id === open.dataset.open));
-});
-
-// Верхняя полоска с именем: переключаем класс только при смене состояния
-addEventListener('scroll', () => {
-  const show = scrollY > 240;
-  if (show !== topShown) {
-    topShown = show;
-    topbar.classList.toggle('show', show);
-  }
-}, { passive: true });
-
-// ---------- старт ----------
-(async () => {
-  tint(FALLBACK_COVER); // фон по фото артистки
-  if (!db) return $('main').innerHTML = '<p class="center">Сервер ещё не настроен.</p>';
-  const { data, error } = await db.from('releases').select('data');
-  if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
-  releases = sortReleases(normalize((data || []).map(r => r.data)));
-  render();
-})();.closest('[data-playrel]');
-  if (rel) {
-    if (!openedTracks.length) return toast('Трек ещё не вышел');
-    return play(rel.dataset.playrel === '1' ? shuffled(openedTracks) : openedTracks, 0);
-  }
-
-  const row = t.closest('[data-track]');
-  if (row) {
-    if (row.closest('#sheet')) {
-      const track = openedRel.tracks[+row.dataset.track];
-      if (!track.file) return toast('Трек ещё не вышел');
-      return play(openedTracks, openedTracks.findIndex(x => x.file === track.file));
-    }
-    return play(mainTracks, +row.dataset.track);
-  }
-
-  const open = t.closest('[data-open]');
-  if (open) openRelease(releases.find(r => r.id === open.dataset.open));
-});
-
-// Верхняя полоска с именем появляется после прокрутки
-addEventListener('scroll', () => $('topbar').classList.toggle('show', scrollY > 240), { passive: true });
-
-// ---------- старт ----------
-(async () => {
-  tint('assets/artist.jpg'); // фон по фото артистки
-  if (!db) return $('main').innerHTML = '<p class="center">Сервер ещё не настроен.</p>';
-  const { data, error } = await db.from('releases').select('data');
-  if (error) return $('main').innerHTML = '<p class="center">Не удалось загрузить релизы. Обнови страницу.</p>';
-  releases = sortReleases(data.map(r => r.data));
-  render();
 })();
