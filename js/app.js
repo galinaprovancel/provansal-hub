@@ -30,7 +30,7 @@ function hasDb() {
 
 // Иконки. currentColor берёт цвет кнопки
 const ICONS = {
-  play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  play: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l10-7z"/></svg>',
   pause: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
   shuffle: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2.5 4-5M14 7c-1 1.5-2 3-3 4.5M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>',
   share: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>'
