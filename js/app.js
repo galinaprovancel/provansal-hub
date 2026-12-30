@@ -90,7 +90,7 @@ const PLAY_COOLDOWN = 10 * 60 * 1000;    // одно прослушивание 
 function updateStatLabels() {
   document.querySelectorAll('.tstat[data-tkey]').forEach(el => {
     const s = statOf(el.dataset.tkey);
-    el.textContent = `▶ ${fmtCount(s.plays)}  ♥ ${fmtCount(s.likes)}`;
+    el.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l10-7z"/></svg>${fmtCount(s.plays)}</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.4-8.8C1.4 8.8 3.5 5.5 6.9 5.5c2 0 3.4 1.1 4.1 2.3.7-1.2 2.1-2.3 4.1-2.3 3.4 0 5.5 3.3 4.3 6.2-1.9 4.4-9.4 8.8-9.4 8.8z"/></svg>${fmtCount(s.likes)}</span>`;
   });
 }
 
